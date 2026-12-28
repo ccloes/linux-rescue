@@ -1,0 +1,14 @@
+# Secrets: never commit
+.env
+.env.*
+!.env.sample
+*.env
+.keys/
+*.pem
+
+# Local progress, server details and your own notes
+.quest/
+.state/
+notes/*
+!notes/incident-template.md
+admin/out/

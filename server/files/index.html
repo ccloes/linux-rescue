@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lantern Ferries</title>
+<style>
+  body { font: 18px/1.5 system-ui, sans-serif; max-width: 34rem; margin: 3rem auto; padding: 0 1rem; background: #10202f; color: #f3efe2; }
+  h1 { color: #ffcf5c; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: .5rem 0; border-bottom: 1px solid #38506a; }
+  td:last-child { text-align: right; }
+  #status.stale { background: #8d1f1f; padding: .5rem; }
+</style>
+</head>
+<body>
+<h1>Lantern Ferries</h1>
+<table id="board"></table>
+<p id="status">Loading the board…</p>
+<script>
+async function refresh() {
+  const status = document.getElementById("status");
+  try {
+    const r = await fetch("/board.json", { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const b = await r.json();
+    const table = document.getElementById("board");
+    table.replaceChildren(...b.departures.map(d => {
+      const row = document.createElement("tr");
+      const to = document.createElement("td"), at = document.createElement("td");
+      to.textContent = d.to;
+      at.textContent = new Date(d.leaves * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      row.append(to, at);
+      return row;
+    }));
+    const age = Math.max(0, Math.round(Date.now() / 1000 - b.updated));
+    const stale = age > 60;
+    status.className = stale ? "stale" : "";
+    status.textContent = stale ? "⚠️ These times are OLD: last updated " + Math.round(age / 60) + " min ago" : "Updated " + age + " s ago";
+  } catch (e) {
+    status.className = "stale";
+    status.textContent = "⚠️ The board is unavailable (" + e.message + ")";
+  }
+}
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>

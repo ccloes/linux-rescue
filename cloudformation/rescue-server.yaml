@@ -1,0 +1,116 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Linux Rescue: one small Linux server in its own network. Same parts as the EC2 lab, minus Windows.
+  Deployed by `make server-up`. Stack tags (Lab, Student, Method) are copied to every resource, which is
+  what lets the EC2 lab's student keys and sweeper work here unchanged.
+
+Parameters:
+  Student:
+    Type: String
+    AllowedPattern: "^[a-z][a-z0-9]{1,15}$"
+  KeyName:
+    Type: String
+  MyCidr:
+    Type: String
+    AllowedPattern: "^(\\d{1,3}\\.){3}\\d{1,3}/\\d{1,2}$"
+    Description: Only this CIDR can reach SSH and HTTP (your public IP as /32).
+  InstanceType:
+    Type: String
+    Default: t3.micro
+    AllowedValues: [t3.micro, t3.small, t3a.micro, t2.micro]
+  # An SSM *path*; CloudFormation resolves it to the newest Amazon Linux 2023 AMI at deploy time.
+  ImageId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.45.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - { Key: Name, Value: !Sub "ec2lab-${Student}-rescue-vpc" }
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - { Key: Name, Value: !Sub "ec2lab-${Student}-rescue-igw" }
+
+  GatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref InternetGateway
+
+  PublicSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.45.1.0/24
+      AvailabilityZone: !Select [0, !GetAZs ""]
+      MapPublicIpOnLaunch: true
+      Tags:
+        - { Key: Name, Value: !Sub "ec2lab-${Student}-rescue-public" }
+
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags:
+        - { Key: Name, Value: !Sub "ec2lab-${Student}-rescue-rt" }
+
+  DefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: GatewayAttachment
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+
+  SubnetRouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnet
+      RouteTableId: !Ref PublicRouteTable
+
+  SecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: !Sub "ec2lab-${Student}-rescue-sg"
+      GroupDescription: SSH and HTTP from your IP only
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - { Description: SSH, IpProtocol: tcp, FromPort: 22, ToPort: 22, CidrIp: !Ref MyCidr }
+        - { Description: HTTP, IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: !Ref MyCidr }
+      Tags:
+        - { Key: Name, Value: !Sub "ec2lab-${Student}-rescue-sg" }
+
+  Server:
+    Type: AWS::EC2::Instance
+    DependsOn: [DefaultRoute, SubnetRouteTableAssociation]
+    Properties:
+      ImageId: !Ref ImageId
+      InstanceType: !Ref InstanceType
+      KeyName: !Ref KeyName
+      NetworkInterfaces:
+        - DeviceIndex: "0"
+          AssociatePublicIpAddress: true
+          SubnetId: !Ref PublicSubnet
+          GroupSet: [!Ref SecurityGroup]
+      MetadataOptions:
+        HttpTokens: required # IMDSv2 only
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs: { VolumeSize: 8, VolumeType: gp3, DeleteOnTermination: true }
+      Tags:
+        - { Key: Name, Value: !Sub "ec2lab-${Student}-rescue-server" }
+        - { Key: Os, Value: linux }
+
+Outputs:
+  PublicIp:
+    Value: !GetAtt Server.PublicIp
+  SecurityGroupId:
+    Value: !GetAtt SecurityGroup.GroupId
