@@ -12,12 +12,13 @@ Hi `<name>`,
 On `<date>` you take over the server of Lantern Ferries: three little boats, one little website, and a lot of
 things that can go wrong. You'll break it six times, find out why each time, and fix it yourself.
 
-**Before the session (10 minutes)**
+**Before the session (20 minutes)**
 
-1. Get the code: `git clone https://github.com/ccloes/linux-rescue` (or download the ZIP), then `cd linux-rescue`.
-2. Install the tools: `make prereqs`. If you did *EC2 from Scratch* on this laptop, you have them already.
-   (Windows: set up WSL2 first; the steps are in the README.)
-3. Save the attached file outside the repo, then run `make setup FROM=~/Downloads/<name>.env` and `make check`.
+1. Install Docker Desktop, VS Code and its Dev Containers extension. Links are in the README, Step 0, along with
+   a way that doesn't need Docker.
+2. Get the code: `git clone https://github.com/ccloes/linux-rescue` (on Windows, inside WSL). Open the folder in VS Code
+   and choose **Reopen in Container**. Wait for "Ready". The first time downloads a lot, so please don't leave it for the day.
+3. Put the attached file in the `linux-rescue` folder. In VS Code's terminal, run `make setup FROM=<name>.env` and `make check`.
    You should see "Tools OK, credentials OK".
 
 Please **don't** build the server yet. We'll do that together. And no peeking at `server/faults.sh`!

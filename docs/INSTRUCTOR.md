@@ -46,6 +46,14 @@ make practice-server-down
 
 The practice server is a *privileged* container. Use it on your own machine only. It skips the security group half of Quest 4.
 
+These run on your own computer, not in the dev container, because they need Docker themselves.
+
+### 4. The dev container
+
+`.devcontainer/devcontainer.json` starts the `lab` service from `compose.yaml` as the user `student`, with the repo at `/workspace`, and then runs `scripts/verify-env.sh`. Ask students to open it **before** class: the first build downloads a few hundred megabytes, which is slow for a whole room on one Wi-Fi.
+
+Student keys stay in the git-ignored `.env` (and `.keys/`) in the student's own copy of the repo. They survive a rebuild of the container and are never part of the image. Without VS Code: `docker compose up -d --build && docker compose exec lab bash`.
+
 ## Running the session (2 hours)
 
 | Time | What |

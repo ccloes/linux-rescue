@@ -6,7 +6,7 @@ SHELL := /bin/bash
 PICK ?=
 export TRACE INSTANCE_TYPE MY_CIDR WAIT ALLOW_ANY_IDENTITY
 
-.PHONY: help prereqs setup check quest server-up server-down info ssh reset sabotage clean-local \
+.PHONY: help prereqs verify-env setup check quest server-up server-down info ssh reset sabotage clean-local \
         break-site break-disk break-reach break-forbidden break-nightcall \
         verify-pulse verify-site verify-disk verify-reach verify-forbidden verify-nightcall verify-sabotage
 
@@ -18,6 +18,8 @@ help: ## Show this help
 ## ---- Setup ------------------------------------------------------------------
 prereqs: ## Install the AWS CLI and friends
 	@bash scripts/install-prereqs.sh
+verify-env: ## Is this computer or dev container ready? (needs no AWS keys)
+	@bash scripts/verify-env.sh
 setup: ## Create your private .env   (FROM=<file> to use the one your instructor sent)
 	@bash scripts/setup-env.sh $(if $(FROM),--from "$(FROM)") $(if $(FORCE),--force)
 check: ## Check your tools and credentials

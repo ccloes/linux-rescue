@@ -40,7 +40,26 @@ flowchart LR
 
 ---
 
-## Step 0: Install prerequisites (from a bare machine)
+## Step 0: Get ready (from a bare machine)
+
+### The easy way: the dev container
+
+The repo describes its own ready-made workspace: a small Linux container with every tool the lab needs, and a normal user called `student`. It's the same on every computer.
+
+1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (on Linux, [Docker Engine](https://docs.docker.com/engine/install/) with Compose) and start it. Then install [VS Code](https://code.visualstudio.com/) with the [Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers) extension.
+2. Clone the repo. **On Windows, do this inside WSL** (`wsl --install -d Ubuntu` in PowerShell, then use the Ubuntu terminal). In a Windows folder, file permissions don't work and ssh will refuse your key.
+   ```bash
+   git clone https://github.com/ccloes/linux-rescue && cd linux-rescue && code .
+   ```
+3. In VS Code, press `F1` and choose **Dev Containers: Reopen in Container**. The first time takes a few minutes. It ends with `🛟 Ready`.
+
+From now on, "your laptop" in the quests means **a terminal in that VS Code window**. Use your normal browser to look at the site.
+
+> **Work laptop?** Docker Desktop needs a paid plan at larger companies. Docker Engine inside WSL or Linux doesn't, and neither does installing the tools yourself, below.
+>
+> **GitHub Codespaces** also reads these files, but your browser then has a different address from your terminal, and the server only lets the terminal in. Look at the site with `curl` instead.
+
+### Or install the tools yourself
 
 You need **git** and **make**; `make prereqs` installs the rest (the AWS CLI and ssh). If you did *EC2 from Scratch* on this computer, you already have everything.
 
@@ -77,17 +96,19 @@ make prereqs
 ```
 </details>
 
-No `git clone` access? On the repo page choose **Code → Download ZIP**. Prefer containers? Open the repo in VS Code and choose **Reopen in Container**.
+Check either way at any time with `make verify-env`. No `git clone` access? On the repo page choose **Code → Download ZIP**.
 
 ## Step 1: Your keys and your server
 
-Your instructor sends you a `.env` file with AWS keys and your **STUDENT** name.
+Your instructor sends you a file, `yourname.env`, with AWS keys and your **STUDENT** name. Put it in this folder (in VS Code, drag it onto the file list). Git ignores every `.env` file, so it can't be committed.
 
 ```bash
-make setup FROM=~/Downloads/yourname.env   # creates your private, git-ignored .env
+make setup FROM=yourname.env               # creates your private, git-ignored .env
 make check                                 # ✅ tools OK, credentials OK
 make server-up                             # builds your server and installs the ferry site (a few minutes)
 ```
+
+Once `make check` passes, delete `yourname.env`. Your keys now live only in `.env` on your own computer. The dev container can read them there, but they are never copied into its image.
 
 Open the address it prints. You should see three ferries and "Updated 2 s ago". **Remember what this looks like.**
 
@@ -143,6 +164,7 @@ See [`docs/INSTRUCTOR.md`](docs/INSTRUCTOR.md): student keys, the dry run, the t
 ## Layout
 
 ```
+.devcontainer/        the ready-made workspace (with compose.yaml)
 .env.sample           safe template for your private .env (make setup)
 Makefile              student commands (make help)
 quests/               the quests, one page each
